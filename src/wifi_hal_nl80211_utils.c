@@ -48,11 +48,16 @@ static wifi_interface_name_idex_map_t *interface_index_map = NULL;
 #define MAX_CLIENTS 3
 #else
 #define INTERFACE_MAP_JSON "/nvram/InterfaceMap.json"
+#define TMP_INTERFACE_MAP_JSON "/tmp/InterfaceMap.json"
+
 static unsigned int interface_index_map_size;
 
 static wifi_interface_name_idex_map_t static_interface_index_map[] = {
 #ifdef RASPBERRY_PI_PORT
 #if defined(PLATFORM_LINUX)
+    /* Raspberry Pi PLATFORM_LINUX: no longer actively used.
+     * Development has moved to Banana Pi and other platforms. This minimal fallback is kept
+     * for backwards compatibility only. For active platforms, InterfaceMap.json is used. */
     {0, 0,  "wlan0",   "",  "brlan0",    0,    0,      "private_ssid_2g"},
 #else
     {0, 0,  "wlan0",   "",  "brlan0",    0,    0,      "private_ssid_2g"},
@@ -128,13 +133,27 @@ static wifi_interface_name_idex_map_t static_interface_index_map[] = {
     {1, 0,  "ath12",   "",   "brlan112",  0,    12,    "mesh_backhaul_2g"},
     {2, 1,  "ath13",   "",   "brlan113",  0,    13,    "mesh_backhaul_5g"},
     {1, 0,  "ath14",   "",   "brlan1",    0,    14,    "mesh_sta_2g"},
-    {2, 1,  "ath15",   "",   "brlan1",    0,    15,    "mesh_sta_5g"},
+    { 2, 1,  "ath15",   "",   "brlan1",    0,    15,    "mesh_sta_5g" },
 #endif
 
-#ifdef TARGET_GEMINI7_2 // for Qualcomm based platforms
-    {1, 0,  "home-ap-24",   "", "br-home",  100,   0,  "private_ssid_2g"},
-    {2, 1,  "home-ap-50",   "", "br-home",  100,   1,  "private_ssid_5g"},
-    {1, 0,  "bhaul-ap-24",  "", "",           0,  12,  "mesh_backhaul_2g"},
+#ifdef QCOM_ATH12K_PORT // for Qualcomm ath12k based platforms
+    { 0, 0,  "mld0",   "phy00-mld0",    "brlan0",  0,    0,      "private_ssid_2g" },
+    { 0, 1,  "mld1",   "phy00-mld0",    "brlan0",  0,    1,      "private_ssid_5g" },
+    { 0, 0,  "mld2",   "phy00-mld1",    "brlan0",  0,    12,     "mesh_backhaul_2g" },
+    { 0, 1,  "mld3",   "phy00-mld1",    "brlan0",  0,    13,     "mesh_backhaul_5g" },
+    { 0, 0,  "mld4",   "",    "brlan0",  0,    14,     "mesh_sta_2g" },
+    { 0, 1,  "mld5",   "",    "brlan0",  0,    15,     "mesh_sta_5g" },
+    { 0, 2,  "mld6",   "phy00-mld0",    "brlan0",  0,    16,     "private_ssid_6g" },
+    { 0, 2,  "mld7",   "phy00-mld1",    "brlan0",  0,    18,     "mesh_backhaul_6g" },
+    { 0, 2,  "mld8",   "",    "brlan0",  0,    23,     "mesh_sta_6g" },
+#endif /* QCOM_ATH12K_PORT */
+
+#if defined(_MERCURY_PRODUCT_REQ_) // for Qualcomm based platforms
+    { 1, 0,  "home-ap-24",   "", "br-home",  100,   0,  "private_ssid_2g" },
+    { 2, 1,  "home-ap-50",   "", "br-home",  100,   1,  "private_ssid_5g" },
+    { 1, 0,  "svc-e-ap-24",  "", "br-home",  101,   2,  "iot_ssid_2g"},
+    { 2, 1,  "svc-e-ap-50",  "", "br-home",  101,   3,  "iot_ssid_5g"},
+    { 1, 0,  "bhaul-ap-24",  "", "",           0,  12,  "mesh_backhaul_2g" },
     {2, 1,  "bhaul-ap-50",  "", "",           0,  13,  "mesh_backhaul_5g"},
     {1, 0,  "bhaul-sta-24", "", "",           0,  14,  "mesh_sta_2g"},
     {2, 1,  "bhaul-sta-50", "", "",           0,  15,  "mesh_sta_5g"},
@@ -161,7 +180,7 @@ static wifi_interface_name_idex_map_t static_interface_index_map[] = {
 
 #ifdef XLE_PORT // for Broadcom XLE
 
-#if defined (XLE_3_RADIO_SUPPORT) && defined(XLE_BCM_SDK_504L04P3)
+#if defined(XLE_3_RADIO_SUPPORT) && defined(XLE_BCM_SDK_504L04P3)
     {1, 0,  "wl0.1",   "",  "brlan0",  100,    0,      "private_ssid_2g"},
     {2, 1,  "wl1.1",   "",  "brlan0",  100,    1,      "private_ssid_5gl"},
     {1, 0,  "wl0.2",   "",  "brlan1",  101,    2,      "iot_ssid_2g"},
@@ -186,7 +205,7 @@ static wifi_interface_name_idex_map_t static_interface_index_map[] = {
     {0, 2,  "wl2.6",   "",  "br106",   106,    21,     "lnf_radius_5gh"},
     {0, 2,  "wl2.7",   "",  "brlan113",114,    22,     "mesh_backhaul_5gh"},
     {0, 2,  "wl2",     "",  "",          0,    23,     "mesh_sta_5gh"},
-#elif defined (XLE_3_RADIO_SUPPORT)
+#elif defined(XLE_3_RADIO_SUPPORT)
     {0, 0,  "wl0.1",   "",  "brlan0",  100,    0,      "private_ssid_2g"},
     {1, 1,  "wl1.1",   "",  "brlan0",  100,    1,      "private_ssid_5gl"},
     {0, 0,  "wl0.2",   "",  "brlan1",  101,    2,      "iot_ssid_2g"},
@@ -385,6 +404,15 @@ static wifi_interface_name_idex_map_t static_interface_index_map[] = {
     {0, 2,  "wl2.7",  "", "brlan114", 114,   22,     "mesh_backhaul_6g"},
     {0, 2,  "wl2",    "", "",         0,     23,     "mesh_sta_6g"},
 #endif /* SCXF10_PORT */
+
+#ifdef XER2_PORT // For XER2 Platform
+    {0, 0,  "wl0.1",  "", "brlan0",  100,    0,     "private_ssid_2g"},
+    {1, 1,  "wl1.1",  "", "brlan0",  100,    1,     "private_ssid_5g"},
+    {0, 0,  "wl0.7",  "", "brlan112", 112,  12,     "mesh_backhaul_2g"},
+    {1, 1,  "wl1.7",  "", "brlan113", 113,  13,     "mesh_backhaul_5g"},
+    {0, 0,  "wl0",    "", "",          0,   14,     "mesh_sta_2g"},
+    {1, 1,  "wl1",    "", "",          0,   15,     "mesh_sta_5g"},
+#endif
     // for Intel based platforms
 };
 #endif
@@ -400,14 +428,20 @@ static const radio_interface_mapping_t static_radio_interface_map[] = {
     { 1, 1, "radio2", "wl1"},
 #endif
 
-#if defined(VNTXER5_PORT) || defined(TARGET_GEMINI7_2) 
+#if defined(VNTXER5_PORT) || defined(_MERCURY_PRODUCT_REQ_)
     { 1, 0, "radio1", "wifi0"},
-    { 2, 1, "radio2", "wifi1"},
+    { 2, 1, "radio2", "wifi1" },
 #endif
 
+#ifdef QCOM_ATH12K_PORT
+    { 0, 0, "radio1", "mld0" },
+    { 0, 1, "radio2", "mld1" },
+    { 0, 2, "radio3", "mld6" },
+#endif /* QCOM_ATH12K_PORT */
+
 #if defined(XLE_PORT)
-    { 0, 0, "radio1", "wl0"},
-    { 1, 1, "radio2", "wl1"},
+    { 0, 0, "radio1", "wl0" },
+    { 1, 1, "radio2", "wl1" },
     { 2, 2, "radio3", "wl2"},
 #endif
 
@@ -434,7 +468,12 @@ static const radio_interface_mapping_t static_radio_interface_map[] = {
     { 1, 1, "radio2", "wl1"},
     { 0, 2, "radio3", "wl2"},
 #endif
- 
+
+#if defined(XER2_PORT) 
+    { 0, 0, "radio1", "wl0"},
+    { 1, 1, "radio2", "wl1"},
+#endif
+
 #ifdef CMXB7_PORT // for Intel based platforms
     { 1, 0, "radio1", "wlan0"},
     { 0, 1, "radio2", "wlan2"},
@@ -492,6 +531,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
 #ifdef BANANA_PI_PORT // for reference device platforms
@@ -526,6 +566,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
 #ifdef TCXB7_PORT // for Broadcom based platforms
@@ -560,12 +601,13 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
-#ifdef VNTXER5_PORT // for Qualcomm based platforms
-    "vntxer5",
-    "wifi_3_0",
-    {"Xfinity Wireless Gateway","Vantiva","XER5","XER5","Model Description","Model URL","267","WPS Access Point","Manufacturer URL"},
+#ifdef QCOM_ATH12K_PORT // for Qualcomm based platforms
+    "qcom-ath12k",
+    "cfg80211",
+    { "Xfinity Wireless Gateway", "Qualcomm", "ath12k", "ath12k", "Model Description", "Model URL", "267", "WPS Access Point", "Manufacturer URL" },
     platform_pre_init,
     platform_post_init,
     platform_set_radio,
@@ -594,12 +636,48 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
+#endif /* QCOM_ATH12K_PORT */
+
+#if defined(VNTXER5_PORT)
+    "vntxer5",
+    "wifi_3_0",
+    { "Xfinity Wireless Gateway", "Vantiva", "XER5", "XER5", "Model Description", "Model URL", "267", "WPS Access Point", "Manufacturer URL" },
+    platform_pre_init,
+    platform_post_init,
+    platform_set_radio,
+    platform_set_radio_pre_init,
+    platform_pre_create_vap,
+    platform_create_vap,
+    platform_get_ssid_default,
+    platform_get_keypassphrase_default,
+    platform_get_radius_key_default,
+    platform_get_wps_pin_default,
+    platform_get_country_code_default,
+    platform_wps_event,
+    platform_flags_init,
+    platform_get_aid,
+    platform_free_aid,
+    platform_sync_done,
+    platform_update_radio_presence,
+    platform_set_txpower,
+    platform_set_offload_mode,
+    platform_get_acl_num,
+    platform_get_chanspec_list,
+    platform_set_acs_exclusion_list,
+    platform_get_vendor_oui,
+    platform_set_neighbor_report,
+    platform_get_radio_phytemperature,
+    platform_set_dfs,
+    platform_get_radio_caps,
+    platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
-#ifdef TARGET_GEMINI7_2
-    "dt_gemini7_2",
+#ifdef _MERCURY_PRODUCT_REQ_
+    "mercury",
     "wifi_3_0",
-    {"Wireless Extender","DT","GEMINI7_2","GR-EXT02A-CTS","Model Description","Model URL","267","WPS Access Point","Manufacturer URL"},
+    {"Wireless Extender","Comcast","MERCURY","MERCURY","Model Description","Model URL","267","WPS Access Point","Manufacturer URL"},
     platform_pre_init,
     platform_post_init,
     platform_set_radio,
@@ -628,6 +706,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif 
 
 #ifdef TCXB8_PORT // for Broadcom based platforms
@@ -662,6 +741,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
 
@@ -697,6 +777,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
 #ifdef XB10_PORT // for Broadcom based platforms
@@ -736,6 +817,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
 #ifdef SCXER10_PORT // for Broadcom based platforms
@@ -770,6 +852,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
 #ifdef SCXF10_PORT // for Broadcom based platforms
@@ -804,8 +887,44 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
- 
+
+#ifdef XER2_PORT // For XER2 Broadcom Platform
+    "xer2",
+    "dhd",
+    {"Xfinity Ethernet Router","Arcadyan","XER2","AYER21BEL","Model Description","Model URL","267","WPS Access Point","Manufacturer URL"},
+    platform_pre_init,
+    platform_post_init,
+    platform_set_radio,
+    platform_set_radio_pre_init,
+    platform_pre_create_vap,
+    platform_create_vap,
+    platform_get_ssid_default,
+    platform_get_keypassphrase_default,
+    platform_get_radius_key_default,
+    platform_get_wps_pin_default,
+    platform_get_country_code_default,
+    platform_wps_event,
+    platform_flags_init,
+    platform_get_aid,
+    platform_free_aid,
+    platform_sync_done,
+    platform_update_radio_presence,
+    platform_set_txpower,
+    platform_set_offload_mode,
+    platform_get_acl_num,
+    platform_get_chanspec_list,
+    platform_set_acs_exclusion_list,
+    platform_get_vendor_oui,
+    platform_set_neighbor_report,
+    platform_get_radio_phytemperature,
+    platform_set_dfs,
+    platform_get_radio_caps,
+    platform_get_reg_domain,
+    platform_set_beacon_prot,
+#endif
+
 #ifdef CMXB7_PORT
     "cmxb7",
     "mtlk",
@@ -838,6 +957,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
 #ifdef XLE_PORT // for Broadcom XLE
@@ -872,6 +992,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 
 #ifdef SKYSR213_PORT // for Broadcom HUB6
@@ -906,6 +1027,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
 #ifdef RDKB_ONE_WIFI_PROD // for Broadcom based platforms
     "rdkb",
@@ -939,6 +1061,7 @@ const wifi_driver_info_t  driver_info = {
     platform_set_dfs,
     platform_get_radio_caps,
     platform_get_reg_domain,
+    platform_set_beacon_prot,
 #endif
     
 };
@@ -1579,7 +1702,7 @@ BOOL is_wifi_hal_vap_hotspot(UINT ap_index)
     return false;
 }
 
-BOOL is_wifi_hal_vap_hotspot_from_interfacename(char *interface_name)
+BOOL is_wifi_hal_vap_hotspot_from_interfacename(const char *interface_name)
 {
     unsigned int index = 0;
     for (index = 0; index < get_sizeof_interfaces_index_map(); index++) {
@@ -1591,7 +1714,7 @@ BOOL is_wifi_hal_vap_hotspot_from_interfacename(char *interface_name)
     return false;
 }
 
-wifi_vap_info_t* get_wifi_vap_info_from_interfacename(char *interface_name)
+wifi_vap_info_t* get_wifi_vap_info_from_interfacename(const char *interface_name)
 {
     wifi_radio_info_t *radio;
     wifi_interface_info_t *interface;
@@ -1750,6 +1873,9 @@ static const wifi_enum_to_str_map_t wifi_variant_Map[] =
 #ifdef CONFIG_IEEE80211BE
     {WIFI_80211_VARIANT_BE, "be"},
 #endif /* CONFIG_IEEE80211BE */
+#ifdef CONFIG_IEEE80211BN
+    {WIFI_80211_VARIANT_BN, "bn"},
+#endif /* CONFIG_IEEE80211BN */
 };
 
 static const wifi_enum_to_str_map_t wifi_bandwidth_Map[] =
@@ -2169,36 +2295,37 @@ int set_interface_properties(unsigned int phy_index, wifi_interface_info_t *inte
 
 int get_interface_name_from_vap_index(unsigned int vap_index, char *interface_name)
 {
-    // OneWifi interafce mapping with vap_index
-    unsigned char l_index = 0;
-    unsigned char total_num_of_vaps = 0;
+    // OneWifi interface mapping with vap_index
+    unsigned int l_index = 0;
     const char *l_interface_name = NULL;
-    wifi_radio_info_t *radio;
 
-    for (l_index = 0; l_index < g_wifi_hal.num_radios; l_index++) {
-#ifndef FEATURE_SINGLE_PHY
-        radio = get_radio_by_rdk_index(l_index);
-#else //FEATURE_SINGLE_PHY
-        radio = &g_wifi_hal.radio_info[l_index];
-#endif //FEATURE_SINGLE_PHY
-        total_num_of_vaps += radio->capab.maxNumberVAPs;
-    }
-
-    if ((vap_index >= total_num_of_vaps) || (interface_name == NULL)) {
-        wifi_hal_error_print("%s:%d: Wrong vap_index:%d \n",__func__, __LINE__, vap_index);
+    if (interface_name == NULL) {
+        wifi_hal_error_print("%s:%d: interface_name is NULL for vap_index:%d\n",
+            __func__, __LINE__, vap_index);
         return RETURN_ERR;
     }
+
+    /* removed the 'vap_index >= total_num_of_vaps' bounds check.
+     * The old check summed radio->capab.maxNumberVAPs across all radios, but
+     * ECO-sleeping radios have maxNumberVAPs=0, making the total too small and
+     * causing valid vap indices (e.g. 16 for private_ssid_6g) to be rejected.
+     * The loop below already handles the "not found" case correctly. */
+    wifi_hal_dbg_print("%s:%d: looking up vap_index:%d in interface_index_map (size:%d)\n",
+        __func__, __LINE__, vap_index, get_sizeof_interfaces_index_map());
 
     for (l_index = 0; l_index < get_sizeof_interfaces_index_map(); l_index++) {
         if (interface_index_map[l_index].index == vap_index) {
             l_interface_name = interface_index_map[l_index].interface_name;
-            strncpy(interface_name, l_interface_name, (strlen(l_interface_name) + 1));
-            wifi_hal_dbg_print("%s:%d: VAP index %d: interface name %s\n", __func__, __LINE__, vap_index, interface_name);
+            strncpy(interface_name, l_interface_name,
+                (strlen(l_interface_name) + 1) > IFNAMSIZ ? IFNAMSIZ : strlen(l_interface_name) + 1);
+            wifi_hal_dbg_print("%s:%d: VAP index %d: interface name %s\n",
+                __func__, __LINE__, vap_index, interface_name);
             return RETURN_OK;
         }
     }
 
-    wifi_hal_error_print("%s:%d: Interface name not found:%d \n",__func__, __LINE__, vap_index);
+    wifi_hal_error_print("%s:%d: Interface name not found for vap_index:%d\n",
+        __func__, __LINE__, vap_index);
 
     return RETURN_ERR;
 }
@@ -2217,6 +2344,34 @@ wifi_radio_info_t *get_radio_by_rdk_index(wifi_radio_index_t index)
     return NULL;
 }
 
+#if defined(FEATURE_HOSTAP_MGMT_FRAME_CTRL)
+void wifi_hal_update_beacons(wifi_interface_info_t *skip_radio_iface)
+{
+    for (unsigned int radio_index = 0; radio_index < g_wifi_hal.num_radios; radio_index++) {
+        wifi_interface_info_t *interface_iter = NULL;
+        wifi_radio_info_t *radio_iter;
+
+        if (skip_radio_iface != NULL && radio_index == skip_radio_iface->vap_info.radio_index) {
+            continue;
+        }
+
+        radio_iter = get_radio_by_rdk_index(radio_index);
+        if (radio_iter == NULL || radio_iter->oper_param.enable == false) {
+            continue;
+        }
+
+        hash_map_foreach(radio_iter->interface_map, interface_iter) {
+            if (interface_iter->vap_info.vap_mode != wifi_vap_mode_ap ||
+                !interface_iter->vap_info.u.bss_info.enabled ||
+                !interface_iter->vap_info.u.bss_info.hostap_mgt_frame_ctrl ||
+                !interface_iter->u.ap.hapd.iface) {
+                continue;
+            }
+            ieee802_11_update_beacons(interface_iter->u.ap.hapd.iface);
+        }
+    }
+}
+#endif // FEATURE_HOSTAP_MGMT_FRAME_CTRL
 
 wifi_interface_info_t *get_interface_by_vap_index(unsigned int vap_index)
 {
@@ -2252,7 +2407,20 @@ wifi_interface_info_t *get_interface_by_if_index(unsigned int if_index, int link
         interface = hash_map_get_first(radio->interface_map);
 
         while (interface != NULL) {
-            if (interface->index == if_index) {
+            /* For MLO, interface->index is the MLD ifindex (e.g. phy00-mld0).
+             * The kernel sends CH_SWITCH_NOTIFY with the per-link ifindex (e.g. mld1).
+             * Also check if_nametoindex(interface->name) to match per-link ifindex.
+             */
+            unsigned int per_link_ifindex = 0;
+
+            if (interface->index != if_index) {
+                per_link_ifindex = if_nametoindex(interface->name);
+            }
+            if (interface->index == if_index ||
+                (per_link_ifindex != 0 && per_link_ifindex == if_index)) {
+                wifi_hal_dbg_print("%s:%d: MLO per-link ifindex match: if_index=%u interface=%s (index=%u per_link_ifidx=%u) link_id=%d\n",
+                    __func__, __LINE__, if_index, interface->name,
+                    interface->index, per_link_ifindex, link_id);
 #if defined(CONFIG_GENERIC_MLO)
                 if (link_id == NL80211_DRV_LINK_ID_NA) {
                     return interface;
@@ -3235,7 +3403,7 @@ int convert_enum_beaconrate_to_int(wifi_bitrate_t rates)
     switch (rates) {
         case WIFI_BITRATE_1MBPS: return 1;
         case WIFI_BITRATE_2MBPS: return 2;
-        case WIFI_BITRATE_5_5MBPS: return 5.5;
+        case WIFI_BITRATE_5_5MBPS: return 5;
         case WIFI_BITRATE_11MBPS: return 11;
         case WIFI_BITRATE_6MBPS: return 6;
         case WIFI_BITRATE_9MBPS: return 9;
@@ -3497,7 +3665,8 @@ int get_op_class_from_radio_params(wifi_radio_operationParam_t *param)
                     "%s:%d:Selected country op_class=%u (global=%u) for ch=%u bw=%d\n", __func__,
                     __LINE__, op_class->op_class, op_class->global_op_class, param->channel,
                     param->channelWidth);
-                return op_class->op_class;
+                /* Consumers expect the IEEE global operating class (Table E-4). */
+                return op_class->global_op_class;
             }
         }
     }
@@ -3521,8 +3690,8 @@ int get_op_class_from_radio_params(wifi_radio_operationParam_t *param)
         for (j = 0; j < op_class->num; j++) {
             if (op_class->ch_list[j] == param->channel) {
                 wifi_hal_dbg_print("%s:%d:Selected global op_class=%u for ch=%u bw=%d\n", __func__,
-                    __LINE__, op_class->op_class, param->channel, param->channelWidth);
-                return op_class->op_class;
+                    __LINE__, op_class->global_op_class, param->channel, param->channelWidth);
+                return op_class->global_op_class;
             }
         }
     }
@@ -4234,6 +4403,11 @@ const char *nl80211_attribute_to_string(enum nl80211_attrs attrib)
     A2S(NL80211_ATTR_TXQ_MEMORY_LIMIT)
     A2S(NL80211_ATTR_TXQ_QUANTUM)
 
+#if HOSTAPD_VERSION >= 212
+    A2S(NL80211_ATTR_EXT_MLD_CAPA_AND_OPS)
+    A2S(NL80211_ATTR_EML_CAPABILITY)
+    A2S(NL80211_ATTR_MLD_CAPA_AND_OPS)
+#endif
     default:
         return "NL80211_ATTRIB_UNKNOWN";
 
@@ -4543,6 +4717,11 @@ platform_get_radio_caps_t get_platform_get_radio_caps_fn()
 platform_get_RegDomain_t get_platform_get_RegDomain_fn()
 {
     return driver_info.platform_get_RegDomain_fn;
+}
+
+platform_set_beacon_prot_t get_platform_set_beacon_prot_fn()
+{
+    return driver_info.platform_set_beacon_prot_fn;
 }
 
 bool lsmod_by_name(const char *name)
@@ -5009,22 +5188,20 @@ int wifi_ieee80211Variant_to_str(char *dest, size_t dest_size, wifi_ieee80211Var
             }
             if (variant &
                 (WIFI_80211_VARIANT_N | WIFI_80211_VARIANT_AC | WIFI_80211_VARIANT_AX |
-                    WIFI_80211_VARIANT_BE)) {
-                if ((variant & WIFI_80211_VARIANT_BE) && (variant & WIFI_80211_VARIANT_AX)) {
-                    // Wi-Fi 7 supports both AX (6E base) and BE (Wi-Fi 7)
+                    WIFI_80211_VARIANT_BE | WIFI_80211_VARIANT_BN)) {
+                if (variant & WIFI_80211_VARIANT_BN) {
+                    // Wi-Fi 8 supports both AX (6E base) and BE (Wi-Fi 7)
                     str_list_append(dest, dest_size, "ax");
                     str_list_append(dest, dest_size, "be");
+                    str_list_append(dest, dest_size, "bn");
+                } else if (variant & WIFI_80211_VARIANT_BE) {
+                    // Wi-Fi 7 supports AX (6E base)
+                    str_list_append(dest, dest_size, "ax");
+                    str_list_append(dest, dest_size, "be");
+                } else if (variant & WIFI_80211_VARIANT_AX) {
+                    str_list_append(dest, dest_size, "ax");
                 } else {
-                    if (variant & WIFI_80211_VARIANT_BE) {
-                        mode = "be";
-                    } else if (variant & WIFI_80211_VARIANT_AX) {
-                        mode = "ax";
-                    } else if (variant & WIFI_80211_VARIANT_AC) {
-                        mode = "ac";
-                    } else {
-                        mode = "n";
-                    }
-                    str_list_append(dest, dest_size, mode);
+                    str_list_append(dest, dest_size, variant & WIFI_80211_VARIANT_AC ? "ac" : "n");
                 }
             }
         } else {
@@ -5327,7 +5504,7 @@ static inline int json_parse_interface_map(cJSON *json)
     unsigned int interface_idx_map_size;
     unsigned int r_idx;
     unsigned int i_idx;
-    cJSON_bool valid;
+    cJSON_bool valid = false;
 
     phy_list = cJSON_GetObjectItem(json, "PhyList");
     if (!cJSON_IsArray(phy_list)) {
@@ -5567,16 +5744,21 @@ static inline int json_parse_interface_map(cJSON *json)
 
 static inline int init_json_interface_map(void)
 {
-    FILE *fp;
+    FILE *fp = NULL;
     cJSON *json;
     size_t len;
     int ret;
 
-    fp = fopen(INTERFACE_MAP_JSON, "r");
+    fp = fopen(TMP_INTERFACE_MAP_JSON, "r");
+
     if (fp == NULL) {
-        wifi_hal_error_print("%s:%d: Failed (err=%d, msg=%s) to opening interface map file:%s\n",
-            __func__, __LINE__, errno, strerror(errno), INTERFACE_MAP_JSON);
-        return -1;
+        fp = fopen(INTERFACE_MAP_JSON, "r");
+        if (fp == NULL) {
+            wifi_hal_error_print(
+                "%s:%d: Failed (err=%d, msg=%s) to opening interface map file:%s\n", __func__,
+                __LINE__, errno, strerror(errno), INTERFACE_MAP_JSON);
+            return -1;
+        }
     }
 
     fseek(fp, 0, SEEK_END);
@@ -5648,85 +5830,6 @@ void init_interface_map(void)
 }
 #endif /* CONFIG_WIFI_EMULATOR */
 
-void concat_band_to_vap_name(wifi_vap_name_t vap_name, unsigned int rdk_radio_index)
-{
-    switch (rdk_radio_index) {
-    case 0:
-        strncat((char *)vap_name, "2g", strlen("2g") + 1);
-        break;
-    case 1:
-        strncat((char *)vap_name, "5g", strlen("5g") + 1);
-        break;
-    case 2:
-        strncat((char *)vap_name, "6g", strlen("6g") + 1);
-        break;
-    default:
-        wifi_hal_error_print("%s:%d: Invalid rdk_radio_index:%d for vap_name:%s\n", __func__,
-            __LINE__, rdk_radio_index, vap_name);
-    }
-}
-
-int configure_vap_name_basedon_colocated_mode(char *ifname, int colocated_mode)
-{
-    unsigned int index = 0, i = 0;
-    wifi_interface_info_t *interface = NULL;
-    int vap_count = 0;
-    int index_map_size = get_sizeof_interfaces_index_map();
-    for (index = 0; index < index_map_size; index++) {
-        if (strncmp(interface_index_map[index].interface_name, ifname, strlen(ifname)) == 0) {
-            switch (colocated_mode) {
-            case 0:
-                strcpy((char *)interface_index_map[index].vap_name, "mesh_sta_");
-                concat_band_to_vap_name((char *)interface_index_map[index].vap_name,
-                    interface_index_map[index].rdk_radio_index);
-                break;
-            case 1:
-                for (i = 0; i < index_map_size; i++) {
-                    if (interface_index_map[i].rdk_radio_index ==
-                        interface_index_map[index].rdk_radio_index) {
-                        vap_count++;
-                    }
-                }
-                /* If only one VAP in collocated mode, configure it as mesh_back_haul */
-                if (vap_count == 1) {
-                    strcpy((char *)interface_index_map[index].vap_name, "mesh_backhaul_");
-                    concat_band_to_vap_name((char *)interface_index_map[index].vap_name,
-                        interface_index_map[index].rdk_radio_index);
-                }
-                /* Check the interface should be either fronthaul or backhaul */
-                if (is_wifi_hal_vap_private(interface_index_map[index].index) == false &&
-                    is_wifi_hal_vap_mesh_backhaul(interface_index_map[index].index) == false) {
-                    /* Error case */
-                    wifi_hal_error_print(
-                        "%s:%d: Invalid vap_name:%s for ifname:%s for colocated_mode:%d\n",
-                        __func__, __LINE__, interface_index_map[index].vap_name, ifname,
-                        colocated_mode);
-                    return -1;
-                }
-                break;
-            default:
-                /* Error case */
-                wifi_hal_error_print("%s:%d: Invalid colocated_mode:%d for ifname:%s\n", __func__,
-                    __LINE__, colocated_mode, ifname);
-                return -1;
-            }
-            wifi_hal_dbg_print("%s:%d: vap_name:%s configured for ifname:%s vap_index:%d\n",
-                __func__, __LINE__, interface_index_map[index].vap_name, ifname,
-                interface_index_map[index].index);
-            if (colocated_mode == 0) {
-                interface = get_interface_by_vap_index(interface_index_map[index].index);
-                if (interface != NULL && interface->vap_info.vap_mode == wifi_vap_mode_ap) {
-                    memset(&interface->u, 0, sizeof(interface->u));
-                }
-            }
-            return 0;
-        }
-    }
-    wifi_hal_error_print("%s:%d: Interface:%s not present in interface_index_map\n", __func__,
-        __LINE__, ifname);
-    return -1;
-}
-
 char *wifi_hal_get_mld_name_by_interface_name(char *ifname)
 {
     for (unsigned int i = 0; i < get_sizeof_interfaces_index_map(); i++) {
@@ -5753,11 +5856,11 @@ char *wifi_hal_get_interface_name(wifi_interface_info_t *interface)
         (wifi_hal_is_mld_enabled(interface) == false) || (interface->mld_name[0] == '\0')) {
         return interface->name;
     }
-#else
+#else /* !CONFIG_GENERIC_MLO */
     if (interface->mld_name[0] == '\0') {
         return interface->name;
     }
-#endif
+#endif /* CONFIG_GENERIC_MLO */
 
     if (interface->vap_info.vap_mode == wifi_vap_mode_ap &&
         interface->vap_info.u.bss_info.mld_info.common_info.mld_enable) {
@@ -5776,6 +5879,10 @@ bool wifi_hal_is_mld_enabled(wifi_interface_info_t *interface)
 
     if (interface->vap_info.vap_mode == wifi_vap_mode_ap) {
         return interface->vap_info.u.bss_info.mld_info.common_info.mld_enable;
+#if defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO)
+    } else if (interface->vap_info.vap_mode == wifi_vap_mode_sta) {
+        return (interface->mlo_params.valid_links > 0);
+#endif /* CONFIG_IEEE80211BE && CONFIG_GENERIC_MLO */
     }
 
     return false;
@@ -5853,12 +5960,14 @@ int wifi_hal_set_mld_id(wifi_interface_info_t *interface, int mld_id)
 }
 
 #ifdef CONFIG_GENERIC_MLO
+// TODO: Considering this function structure, it should be changed to use
+//  MLD id and not rely on the interface itself.
 wifi_interface_info_t *wifi_hal_get_first_mld_interface(wifi_interface_info_t *interface)
 {
     wifi_radio_info_t *radio;
     wifi_interface_info_t *interface_iter;
 
-    if (!wifi_hal_is_mld_enabled(interface)) {
+    if (interface->vap_info.vap_mode != wifi_vap_mode_ap || !wifi_hal_is_mld_enabled(interface)) {
         return interface;
     }
 
@@ -5871,6 +5980,10 @@ wifi_interface_info_t *wifi_hal_get_first_mld_interface(wifi_interface_info_t *i
         }
 
         hash_map_foreach(radio->interface_map, interface_iter) {
+            if (interface_iter->vap_info.vap_mode != wifi_vap_mode_ap) {
+                continue;
+            }
+
             if (!wifi_hal_is_mld_enabled(interface_iter)) {
                 continue;
             }
@@ -5909,9 +6022,53 @@ uint8_t *wifi_hal_get_mld_mac_address(wifi_interface_info_t *interface)
 
     if (interface->vap_info.vap_mode == wifi_vap_mode_ap) {
         return interface->vap_info.u.bss_info.mld_info.common_info.mld_addr;
+#if defined(BANANA_PI_PORT) && defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO)
+    } else if (interface->vap_info.vap_mode == wifi_vap_mode_sta) {
+        return interface->wpa_s.own_addr;
+#endif /* BANANA_PI_PORT && CONFIG_IEEE80211BE && CONFIG_GENERIC_MLO */
     }
 
     return NULL;
+}
+
+int wifi_hal_set_mld_link_id(wifi_interface_info_t *interface, unsigned char link_id)
+{
+    if (interface == NULL) {
+        wifi_hal_error_print("%s:%d: NULL interface pointer\n", __func__, __LINE__);
+        return -1;
+    }
+
+#if defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO)
+#ifdef QCOM_ATH12K_PORT
+    if (interface->vap_info.vap_mode == wifi_vap_mode_ap) {
+        /* For AP mode: store the link_id so that wifi_hal_get_mld_link_id()
+         * returns the correct per-link ID.  This is used by nl80211_update_wiphy()
+         * to send NL80211_CMD_ADD_LINK with the right link_id for each radio:
+         *   mld0 (2.4GHz, radio 0) -> link_id=0
+         *   mld1 (5GHz,   radio 1) -> link_id=1
+         *   mld6 (6GHz,   radio 2) -> link_id=2
+         * Without this, mld_link_id stays 0 for all interfaces and ADD_LINK
+         * is sent with link_id=0 for every radio, causing the 2.4GHz link to
+         * be overwritten and not beacon. */
+        interface->vap_info.u.bss_info.mld_info.common_info.mld_link_id = link_id;
+        wifi_hal_info_print("%s:%d: AP mld_link_id=%u stored for %s\n",
+            __func__, __LINE__, link_id, interface->name);
+        return 0;
+    }
+#endif /* QCOM_ATH12K_PORT */
+
+    if (interface->vap_info.vap_mode == wifi_vap_mode_sta) {
+#ifdef BANANA_PI_PORT
+        interface->wpa_s.mlo_assoc_link_id = link_id;
+        interface->wpa_s.wpa->mlo.assoc_link_id = link_id;
+#endif /* BANANA_PI_PORT */
+        return 0;
+    }
+#else /* !CONFIG_IEEE80211BE || !CONFIG_GENERIC_MLO */
+    return 0;
+#endif /* CONFIG_IEEE80211BE && CONFIG_GENERIC_MLO */
+
+    return -1;
 }
 
 int wifi_hal_set_mld_mac_address(wifi_interface_info_t *interface, mac_address_t mac)
@@ -5925,6 +6082,13 @@ int wifi_hal_set_mld_mac_address(wifi_interface_info_t *interface, mac_address_t
         memcpy(interface->vap_info.u.bss_info.mld_info.common_info.mld_addr, mac,
             sizeof(mac_address_t));
         return 0;
+#if defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO)
+    } else if (interface->vap_info.vap_mode == wifi_vap_mode_sta) {
+#ifdef BANANA_PI_PORT
+        memcpy(interface->wpa_s.own_addr, mac, ETH_ALEN);
+#endif /* BANANA_PI_PORT */
+        return 0;
+#endif /* CONFIG_IEEE80211BE && CONFIG_GENERIC_MLO */
     }
 
     return -1;
@@ -6123,9 +6287,78 @@ uint16_t freq_to_primary(uint16_t freq, wifi_channelBandwidth_t chwid)
     return freq;
 }
 
+int get_band_index(enum nl80211_band band)
+{
+    switch (band) {
+    case NL80211_BAND_2GHZ:
+        return 0;
+    case NL80211_BAND_5GHZ:
+        return 1;
+    case NL80211_BAND_6GHZ:
+#ifdef LINUX_VM_PORT
+        return -1;
+#else
+        return 2;
+#endif
+    default:
+        return -1;
+    }
+}
+
+void print_channel_list(wifi_radio_info_t *radio)
+{
+    wifi_radio_capabilities_t *cap = NULL;
+    wifi_channels_list_t *channels = NULL;
+    wifi_freq_bands_t band = { 0 };
+
+    char channel_str[512] = { 0 };
+    char *end_ptr = channel_str;
+    const size_t channel_str_size = sizeof(channel_str);
+
+    if (radio == NULL) {
+        return;
+    }
+    cap = &radio->capab;
+
+    for (int i = 0; i < MAX_NUM_FREQ_BAND; i++) {
+        memset(channel_str, 0, channel_str_size);
+        end_ptr = channel_str;
+
+        if (cap->band[i] == 0) {
+            continue;
+        }
+
+        band = cap->band[i];
+        channels = &cap->channel_list[i];
+
+        int chan_num = 0;
+        int written = 0;
+        int remaining_size = channel_str_size;
+        while (
+            (chan_num < channels->num_channels) && (end_ptr < channel_str + channel_str_size - 1)) {
+            remaining_size = channel_str_size - (end_ptr - channel_str);
+            written = snprintf(end_ptr, remaining_size, "%u ", channels->channels_list[chan_num]);
+            if (written < 0 || written >= remaining_size) {
+                break;
+            }
+            end_ptr += written;
+            chan_num++;
+        }
+        wifi_hal_dbg_print("%s:%d: Freq Band: %s for radio: %d num channels: %d channels:\n%s\n",
+            __func__, __LINE__, wifi_freq_bands_to_string(band), radio->index,
+            channels->num_channels, channel_str);
+    }
+}
+
 int reload_interface(wifi_interface_info_t *interface)
 {
     char *interface_name = wifi_hal_get_interface_name(interface);
+
+    if (interface->vap_info.vap_mode != wifi_vap_mode_ap) {
+        wifi_hal_dbg_print("%s:%d: interface:%s is not an AP, skipping hostapd reload\n", __func__,
+            __LINE__, interface_name);
+        return 0;
+    }
 
     wifi_hal_dbg_print("%s:%d: interface:%s reload hostapd config\n", __func__, __LINE__,
         interface_name);
@@ -6135,6 +6368,15 @@ int reload_interface(wifi_interface_info_t *interface)
 #endif /* CONFIG_GENERIC_MLO */
 
     pthread_mutex_lock(&g_wifi_hal.hapd_lock);
+
+    if (interface->u.ap.hapd.iface == NULL || !interface->bss_started) {
+        /* BSS not started or already torn down — nothing to reload or deinit */
+        wifi_hal_dbg_print("%s:%d: interface:%s hapd iface not initialized, skipping reload\n",
+            __func__, __LINE__, interface_name);
+        pthread_mutex_unlock(&g_wifi_hal.hapd_lock);
+        return 0;
+    }
+
     if (hostapd_reload_config(interface->u.ap.hapd.iface) < 0) {
         wifi_hal_error_print("%s:%d: interface:%s failed to reload VAP configuration\n", __func__,
             __LINE__, interface_name);
@@ -6210,7 +6452,7 @@ int restart_interface(wifi_interface_info_t *interface)
     return 0;
 }
 
-#if defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO)
+#if defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO) && !defined(QCOM_ATH12K_PORT)
 static int reload_mlo_vap_configuration(wifi_interface_info_t *interface)
 {
     wifi_hal_dbg_print("%s:%d Entering\n", __func__, __LINE__);
@@ -6232,6 +6474,12 @@ static int reload_mlo_vap_configuration(wifi_interface_info_t *interface)
         }
 
         hash_map_foreach(radio->interface_map, interface_iter) {
+            if (interface_iter->vap_info.vap_mode != wifi_vap_mode_ap) {
+                continue;
+            }
+            if (interface_iter->vap_info.u.bss_info.enabled == false) {
+                continue;
+            }
 
             if (!wifi_hal_is_mld_enabled(interface_iter)) {
                 continue;
@@ -6265,6 +6513,13 @@ static int reload_mlo_vap_configuration(wifi_interface_info_t *interface)
         wifi_radio_info_t *radio = get_radio_by_rdk_index(i);
 
         hash_map_foreach(radio->interface_map, interface_iter) {
+            if (interface_iter->vap_info.vap_mode != wifi_vap_mode_ap) {
+                continue;
+            }
+            if (interface_iter->vap_info.u.bss_info.enabled == false) {
+                continue;
+            }
+
             if (!wifi_hal_is_mld_enabled(interface_iter)) {
                 continue;
             }
@@ -6285,15 +6540,22 @@ static int reload_mlo_vap_configuration(wifi_interface_info_t *interface)
     }
     return 0;
 }
-#endif /* CONFIG_IEEE80211BE && CONFIG_GENERIC_MLO */
+#endif /* CONFIG_IEEE80211BE && CONFIG_GENERIC_MLO && !QCOM_ATH12K_PORT */
 
 int reload_vap_configuration(wifi_interface_info_t *interface)
 {
-#if defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO)
+    /* reload_mlo_vap_configuration() restarts
+     * ALL links in the MLD group.  When ApplyAccessPointSettings triggers
+     * wifi_hal_createVAP for each VAP in the map (vap 0, 1, 16), this causes
+     * 3 × 3 = 9 AP restarts instead of the minimum 3.
+     * Exclude QCOM from the all-links MLO path so it falls through to the
+     * single-interface reload+restart below, matching the older behavior
+     * where each createVAP only restarts its own per-link interface. */
+#if defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO) && !defined(QCOM_ATH12K_PORT)
     if (wifi_hal_is_mld_enabled(interface)) {
         return reload_mlo_vap_configuration(interface);
     }
-#endif /* CONFIG_GENERIC_MLO */
+#endif /* CONFIG_IEEE80211BE && CONFIG_GENERIC_MLO && !QCOM_ATH12K_PORT */
 
     if (reload_interface(interface)) {
         return -1;
@@ -6306,20 +6568,8 @@ int reload_vap_configuration(wifi_interface_info_t *interface)
     return 0;
 }
 
-#if defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO)
-static struct hostapd_mld *find_mld(struct wifi_interface_info_t *interface)
-{
-    wifi_mld_unit_t *mld_it = NULL;
-    dl_list_for_each(mld_it, &g_wifi_hal.mld_array.mld_unit, wifi_mld_unit_t, mld_unit) {
-        if (strncmp(interface->mld_name, mld_it->mld->name, sizeof(mld_it->mld->name)) == 0) {
-            return mld_it->mld;
-        }
-    }
-
-    return NULL;
-}
-
-static bool wifi_hal_is_mld_link_exists(struct hostapd_data *hapd)
+#if defined(CONFIG_IEEE80211BE) && (HOSTAPD_VERSION >= 211)
+bool wifi_hal_is_mld_link_exists(struct hostapd_data *hapd)
 {
     struct hostapd_data *link_bss = NULL;
 
@@ -6334,6 +6584,20 @@ static bool wifi_hal_is_mld_link_exists(struct hostapd_data *hapd)
     }
 
     return false;
+}
+#endif /* defined(CONFIG_IEEE80211BE) && (HOSTAPD_VERSION >= 211) */
+
+#if defined(CONFIG_IEEE80211BE) && defined(CONFIG_GENERIC_MLO)
+static struct hostapd_mld *find_mld(struct wifi_interface_info_t *interface)
+{
+    wifi_mld_unit_t *mld_it = NULL;
+    dl_list_for_each(mld_it, &g_wifi_hal.mld_array.mld_unit, wifi_mld_unit_t, mld_unit) {
+        if (strncmp(interface->mld_name, mld_it->mld->name, sizeof(mld_it->mld->name)) == 0) {
+            return mld_it->mld;
+        }
+    }
+
+    return NULL;
 }
 
 static int alloc_mld(wifi_interface_info_t *interface)
@@ -6384,7 +6648,9 @@ static int alloc_mld(wifi_interface_info_t *interface)
     hapd->mld = mld;
     mld->refcount++;
     mld->num_links = 0;
+#if !defined(HOSTAPD_211_V6)
     mld->next_link_id = 0;
+#endif
 
     g_wifi_hal.mld_array.mld_count++;
 
@@ -6414,7 +6680,7 @@ static int dealloc_mld(wifi_interface_info_t *interface)
     int ret = 0;
 
     if (hapd->mld == NULL) {
-        wifi_hal_info_print("%s:%d hapd->mld empty, nothing to free \n", __func__, __LINE__);
+        wifi_hal_dbg_print("%s:%d hapd->mld empty, nothing to free \n", __func__, __LINE__);
         return 0;
     }
 
@@ -6439,11 +6705,13 @@ static int dealloc_mld(wifi_interface_info_t *interface)
 
     if (hapd->mld->refcount == 0) {
         remove_mld_from_array(hapd->mld);
+        wifi_hal_dbg_print("%s:%d MLD group destroyed \n", __func__, __LINE__);
     }
 
     hapd->mld = NULL;
     hapd->conf->mld_ap = 0;
     hapd->conf->okc = 0;
+    wifi_hal_dbg_print("%s:%d VAP removed from MLD group \n", __func__, __LINE__);
     return ret;
 }
 
@@ -6457,7 +6725,7 @@ int teardown_mlo_vap(wifi_interface_info_t *interface)
             __LINE__, interface->mld_name, wifi_hal_get_mld_link_id(interface));
     }
 
-    if (hostapd_mld_is_first_bss(&interface->u.ap.hapd)) {
+    if (hostapd_mld_is_first_bss(&interface->u.ap.hapd) && interface->u.ap.hapd.mld != NULL) {
         wifi_interface_info_t *first_interface = NULL;
         // We are removing the first link.
         // First interface pointer could point to invalid data
@@ -6497,7 +6765,8 @@ int teardown_mlo_vap(wifi_interface_info_t *interface)
         }
 
         first_interface = wifi_hal_get_first_mld_interface(interface);
-        if (first_interface != NULL && hostapd_mld_is_first_bss(&first_interface->u.ap.hapd)) {
+        if (first_interface != NULL && first_interface->u.ap.hapd.mld != NULL &&
+            hostapd_mld_is_first_bss(&first_interface->u.ap.hapd)) {
             first_interface->vap_configured = false;
             wifi_drv_set_operstate(first_interface, 1);
         }
@@ -6588,6 +6857,12 @@ int setup_mlo_vap(wifi_interface_info_t *interface, wifi_vap_info_t *new_vap_con
         return -1;
     }
 
+    if (nl80211_interface_enable(interface->mld_name, true) < 0) {
+        wifi_hal_error_print("%s:%d: Failed to enable MLD interface %s\n", __func__, __LINE__,
+            interface->mld_name);
+        return -1;
+    }
+
     pthread_mutex_lock(&g_wifi_hal.hapd_lock);
     deinit_bss(&interface->u.ap.hapd);
     if (interface->u.ap.hapd.conf->ssid.wpa_psk != NULL &&
@@ -6640,8 +6915,15 @@ int setup_mlo_vap(wifi_interface_info_t *interface, wifi_vap_info_t *new_vap_con
         struct hostapd_data *link_bss = NULL;
         for (uint8_t i = 0; i < MAX_NUM_MLD_LINKS; i++) {
             link_id_free = true;
+#if !defined(HOSTAPD_211_V6)
             hapd->mld_link_id = hapd->mld->next_link_id % MAX_NUM_MLD_LINKS;
             hapd->mld->next_link_id++;
+#else
+            if ((hapd->mld->allocated_links & BIT(i)) == 0) {
+                hapd->mld_link_id = i;
+                hapd->mld->allocated_links |= BIT(i);
+            }
+#endif
             for_each_mld_link(link_bss, hapd) {
                 if (link_bss == hapd) {
                     continue;
